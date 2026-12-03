@@ -1,0 +1,94 @@
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<!-- Copyright (C) 2022 Shima Shimizu -->
+
+<lccdd>
+  <comment>
+    //////////////////////////////////////////////////
+    // Far Forward Zero Degree Calorimeter
+    // Crystal calorimeter
+    //////////////////////////////////////////////////
+  </comment>
+
+  <define>
+    <comment>
+      -------------------------------------------
+      Zero Degree Calorimeter General Parameters
+      modified part 
+      -------------------------------------------
+    </comment>
+    <constant name="ZDC_r_pos_wsi"         value="3579.0 * cm" /> <!-- Make it match to the CAD design, with front-surface center of PbWO4 at 35.8m from IP 05/Oct/23 -->
+    <constant name="ZDC_y_pos"         value="0.0 * cm"/>
+    <constant name="ZDC_rotateX_angle" value="0.0 * rad"/>
+    <constant name="ZDC_rotateY_angle" value="ionCrossingAngle"/>
+    <constant name="ZDC_rotateZ_angle" value="0.0 * rad"/>
+    <constant name="ZDC_height"        value="60.0 * cm"/>
+    <constant name="ZDC_width_wsi"     value="60.0 * cm"/>
+    <constant name="ZDC_Pb_width"      value="60.0 * cm"/>
+    <constant name="ZDC_length"        value="200.0 * cm"/>
+
+    <constant name="ZDC_WSi_r_pos"               value="ZDC_r_pos_wsi + 19.8*cm - 19.8 * cm - 12.7 * cm"/>
+    <constant name="ZDC_WSi_z_pos"               value="ZDC_WSi_r_pos * cos(ionCrossingAngle)"/>
+    <constant name="ZDC_WSi_x_pos"               value="ZDC_WSi_r_pos * sin(ionCrossingAngle)"/>
+    <constant name="ZDC_WSi_y_pos"               value="ZDC_y_pos"/>
+    <constant name="ZDC_WSi_rotateX_angle"       value="ZDC_rotateX_angle"/>
+    <constant name="ZDC_WSi_rotateY_angle"       value="ZDC_rotateY_angle"/>
+    <constant name="ZDC_WSi_rotateZ_angle"       value="ZDC_rotateZ_angle"/>
+    <constant name="ZDC_WSi_nblocks"             value="2"/>
+    <constant name="ZDC_WSi_pad_nlayers_per_block"         value="5"/>
+
+    <constant name="ZDC_pad_thickness"           value="320.0 * um"/>
+    <constant name="ZDC_pixel_thickness"         value="300.0 * um"/>
+    <constant name="ZDC_glue_thickness"          value="0.11 * mm"/>
+    <constant name="ZDC_PCB_thickness"           value="1.6 * mm"/>
+    <constant name="ZDC_Si_Air_thickness"        value="5. * mm"/>
+    <constant name="ZDC_Tungsten_thickness"      value="7. * mm"/>
+
+
+    <comment>
+      -------------------------------------------
+      End of Change
+      -------------------------------------------
+    </comment>
+
+    <constant name="ZDC_WSi_x"       value="ZDC_width_wsi"/>
+    <constant name="ZDC_WSi_y"       value="ZDC_height"/>
+    <constant name="ZDC_WSi_pix_nlayers" value="ZDC_WSi_nblocks + 1"/>
+    <constant name="ZDC_WSi_pad_nlayers" value="ZDC_WSi_nblocks * ZDC_WSi_pad_nlayers_per_block"/>
+    <constant name="ZDC_WSi_pad_layerthickness"
+              value="ZDC_Tungsten_thickness + ZDC_glue_thickness + ZDC_pad_thickness + ZDC_glue_thickness + ZDC_PCB_thickness + ZDC_Si_Air_thickness"/>
+    <constant name="ZDC_WSi_pixel_layerthickness"
+              value="ZDC_Tungsten_thickness + ZDC_glue_thickness + ZDC_pixel_thickness + ZDC_glue_thickness + ZDC_PCB_thickness + ZDC_Si_Air_thickness"/>
+    <constant name="ZDC_WSi_z"
+              value="2 * ZDC_WSi_pixel_layerthickness"/>
+  </define>
+
+  <detectors>
+    <detector
+        id="ZDC_WSi_ID"
+        name="ZDC_WSi_Front"
+        type="ZDC_ImagingCal"
+        vis="ZDC_WSi_Vis"
+        readout="ZDC_WSi_Front_Hits">
+      <position x="ZDC_WSi_x_pos"         y="ZDC_WSi_y_pos"         z="ZDC_WSi_z_pos"/>
+      <rotation x="ZDC_WSi_rotateX_angle" y="ZDC_WSi_rotateY_angle" z="ZDC_WSi_rotateZ_angle"/>
+      <dimensions x="ZDC_WSi_x" y="ZDC_WSi_y" z="ZDC_WSi_z"/>
+      <layer id="1" nlayer="2" gapspace="ZDC_Si_Air_thickness">
+        <slice name="tungsten"  material="ZDC_Tungsten"     thickness="ZDC_Tungsten_thickness"  vis="AnlLight_Gray"/>
+        <slice name="glue"      material="G10"     thickness="ZDC_glue_thickness"  vis="AnlLight_Gray"/>
+        <slice name="silicon"   material="Silicon" thickness="ZDC_pixel_thickness"   vis="AnlRed"  sensitive="true"/>
+        <slice name="glue"      material="G10"     thickness="ZDC_glue_thickness"  vis="AnlLight_Gray"/>
+        <slice name="pcb"       material="ZDC_PET" thickness="ZDC_PCB_thickness"   vis="AnlGreen"/>
+      </layer>
+    </detector>
+  </detectors>
+
+  <readouts>
+    <readout name="ZDC_WSi_Front_Hits">
+      <segmentation type="MultiSegmentation" key="silicon">
+        <segmentation name="WSi_Pixel1" type="CartesianGridXY" key_min="1" key_max="2" grid_size_x="0.5*mm" grid_size_y="0.5*mm"/>
+      </segmentation>
+      <id>system:8,silicon:6,x:24:-12,y:-12</id>
+    </readout>
+  </readouts>
+
+</lccdd>
