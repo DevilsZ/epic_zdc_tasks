@@ -1,0 +1,46 @@
+# Shared configuration for pipeline/ and checks/.
+# Relative paths are resolved from mc_study/neutron/ (the parent of this folder),
+# so the scripts can be run from any directory.
+
+paths:
+  raw_dir:     ./wsi             # edm4hep ROOT files from the simulation (input of step 0/1)
+  skim_dir:    ./skimmed         # output of step 0 (optional skim)
+  parquet_dir: ./parquet         # output of step 1
+  teacher_dir: ./teacher_labels  # old single gamma / n study (02_make_teacher_labels.py)
+  graph_dir:   ./graph_data      # output of step 3
+  check_dir:   ./checks/out      # plots written by checks/
+
+# Samples processed when a script is run without --particle/--energy.
+# The energy is a string and is used as-is in file names ("50", "25_100", ...).
+samples:
+  gamma:   ["25", "50", "100"]
+  neutron: ["50", "100", "200"]
+  lambda:  ["50", "100", "200"]
+
+zdc_front_z: 35500.0   # [mm] z of the ZDC front face (truth extrapolation, time correction)
+
+graph:
+  # Events per sample used by step 3 (pipeline/03_make_graph.py). -1 = all events.
+  nmax:
+    lambda:  -1
+    gamma:   4000
+    neutron: 4000
+  hcal_energy_threshold: 0.002    # [GeV]
+  wsi_energy_threshold:  0.0001   # [GeV]
+  # Per-layer clustering (03_make_graph.py): fixed-bin 2D histogram -> Gaussian smoothing (1 bin) ->
+  # local maxima at least min_peak_distance_mm apart and above peak_fraction * layer maximum ->
+  # each hit to its nearest peak (hits farther than max_hit_distance_mm from every peak are dropped).
+  wsi_cluster:
+    bin_mm: 5.0
+    min_peak_distance_mm: 20.0
+    peak_fraction: 0.2
+    max_hit_distance_mm: 80.0
+  hcal_cluster:
+    bin_mm: 10.0
+    min_peak_distance_mm: 40.0
+    peak_fraction: 0.2
+    max_hit_distance_mm: 200.0
+
+# Old single gamma / n study only (pipeline/02_make_teacher_labels.py, run_gnn.ipynb with the graphs of
+# the original ../make_graph.py): events per sample of the teacher labels.
+teacher_nmax: 1000

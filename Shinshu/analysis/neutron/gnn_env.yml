@@ -1,0 +1,21 @@
+name: gnn_env
+channels:
+  - conda-forge
+  - pytorch
+dependencies:
+  - python=3.12
+  - numpy
+  - pandas
+  - scipy
+  - uproot
+  - awkward
+  - matplotlib
+  - jupyterlab
+  - notebook
+  - ipykernel
+  - pyarrow
+  - pytorch
+  - pytorch-cpu
+  - pip
+  - pip:
+      - torch-geometric
