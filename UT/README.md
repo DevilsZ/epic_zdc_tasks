@@ -1,4 +1,4 @@
-The source code lambdagen.C produces Lambdas at the origin and points them toward the center of the ZDC, taking into account the 20 mrad crossing angle. It has two modes, either to produce Lambdas spherically symmetric (flat phi distribution) and with a flat theta distribution relative to the center. Alternatively a square distribution in px and py is created to cover the whole area of the ZDC.
+The source code lambdagen.C produces Lambdas at the origin and points them toward the center of the ZDC, taking into account the 25 mrad crossing angle. It has two modes, either to produce Lambdas spherically symmetric (flat phi distribution) and with a flat theta distribution relative to the center. Alternatively a square distribution in px and py is created to cover the whole area of the ZDC.
 
 To run just perform (within the eic-shell):
 
