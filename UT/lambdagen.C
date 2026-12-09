@@ -16,7 +16,7 @@ TH2F *ldist_pxpy2;
 TH2F *ldist_pxpy;
 
 TH2F *ldist_zdc;
-int lambdagen(const int N_EVENTS = 10000, int dosquare = 0 ) {
+int lambdagen(const int N_EVENTS = 10000, int dosquare = 0, int runnum = 0 ) {
     // Physics constants for Lambda^0
     constexpr int PDG_LAMBDA = 3122;        // Use -3122 for anti-Lambda
     constexpr double MASS_LAMBDA = 1.115683; // GeV/c^2
@@ -25,10 +25,12 @@ int lambdagen(const int N_EVENTS = 10000, int dosquare = 0 ) {
     constexpr double zZDC = 35500.; // GeV/c^2
     TCanvas *c = new TCanvas("c","c");
     // Random number generator setup
-    std::mt19937 gen(42);
+    //    std::mt19937 gen(42);
+    std::random_device rd;
+    std::mt19937 gen(rd());
     std::uniform_real_distribution<double> dist_p(100, 275.0);        // Momentum [GeV/c]
-    std::uniform_real_distribution<double> dist_theta(0., 0.012); //Theta angle up to 4mrad
-    std::uniform_real_distribution<double> dist_theta2(-0.0085, 0.0085); //Theta angle up to 4mrad
+    std::uniform_real_distribution<double> dist_theta(0., 0.012); //Theta angle up to 12mrad
+    std::uniform_real_distribution<double> dist_theta2(-0.0085, 0.0085); //Theta angle up to 8.5mrad
     std::uniform_real_distribution<double> dist_phi(0.0, 2.0 * M_PI); // Azimuthal angle [rad]
 
 
@@ -40,8 +42,8 @@ int lambdagen(const int N_EVENTS = 10000, int dosquare = 0 ) {
     ldist_zdc= new TH2F("ldist_zdc","#Lambda Projection to ZDC (35500);x [mm];y [mm]",100,-1350,-450,100,450,450);
     
     // Initialize HepMC3 ASCII writer
-        HepMC3::WriterAscii writer(Form("gpfsZDCsim/lambda_single_%s.hepmc3",(dosquare==1)?"square":"polar"));
-    //    HepMC3::WriterRootTree writer(Form("lambda_single_%s.root",(dosquare==1)?"square":"polar"));
+    //        HepMC3::WriterAscii writer(Form("gpfsZDCsim/lambda_single_%s.hepmc3",(dosquare==1)?"square":"polar"));
+    HepMC3::WriterRootTree writer(Form("gpfsZDCsim/lambda_single_%s_%dEv_Run%d.hepmc3.tree.root",(dosquare==1)?"square":"polar",N_EVENTS,runnum));
     for (int i = 0; i < N_EVENTS; ++i) {
         HepMC3::GenEvent evt(HepMC3::Units::GEV, HepMC3::Units::MM);
         evt.set_event_number(i);
