@@ -56,8 +56,13 @@ convert_one() {
     if "$PYTHON" "$SCRIPT_DIR/pipeline/01_root2parquet.py" --dir "$(dirname "$input_file")" \
             --particle "$particle" --energy "$energy" --pattern "$(basename "$input_file")" \
             --savedir "$tmp" > "$output_dir/logs/$base.log" 2>&1 \
+       #&& [ -f "$tmp/zdc_${particle}_${energy}_${seed}.parquet" ] \
+       #&& mv "$tmp"/*_"${particle}_${energy}_${seed}".parquet "$output_dir/"; then
        && [ -f "$tmp/zdc_${particle}_${energy}_${seed}.parquet" ] \
-       && mv "$tmp"/*_"${particle}_${energy}_${seed}".parquet "$output_dir/"; then
+       && { [ ! -f "$output_dir/geometry.yaml" ] || cmp -s "$tmp/geometry.yaml" "$output_dir/geometry.yaml" \
+            || { echo "geometry differs from $output_dir/geometry.yaml" >> "$output_dir/logs/$base.log"; false; }; } \
+       && mv "$tmp"/*_"${particle}_${energy}_${seed}".parquet "$output_dir/" \
+       && mv -f "$tmp/geometry.yaml" "$output_dir/"; then
         echo "done: $(basename "$input_file") -> $output_dir/*_${particle}_${energy}_${seed}.parquet"
     else
         echo "FAILED: $input_file (see $output_dir/logs/$base.log)"
