@@ -2,7 +2,9 @@
 
   1. hits        HCal eDep > 2 MeV, WSi eDep > 0.1 MeV                         (config.yaml: graph)
                  time dt = t - (z - Z0)/c - Z0/c = delay after a light-speed particle from the IP [ns]
-                 (the prompt peak is at dt ~ 40 ps, i.e. t_corr ~ 118.455 ns)
+                 (the prompt peak is at dt ~ 40 ps, i.e. t_corr ~ Z0/c + 0.04 ns)
+                 Z0, X0 (WSi front face on the ZDC axis) and the acceptance half sizes are read from
+                 <dir>/geometry.yaml (written by 01_root2parquet.py from DD4hep), or --geometry FILE
   2. detectors   WSi pixel (silicon 1, 7, 13), WSi pad (other silicon), HCal
   3. clustering  per layer: energy-weighted 2D histogram with a FIXED bin width -> Gaussian smoothing
                  -> local maxima at least min_peak_distance apart and above peak_fraction * layer max
@@ -60,7 +62,7 @@ import lambda_truth as lt
 
 WSI = 'ZDC_WSi_Hits'
 HCAL = 'HcalFarForwardZDCHits'
-T0 = lt.Z0 / lt.C_MM_PER_NS                 # light from the IP to the ZDC face [ns]
+T0 = None                                   # light from the IP to the ZDC face [ns]; set in main() after lt.init_geometry()
 N_FEAT = 16
 N_EDGE_FEAT = 7
 PROMPT_WINDOW = 0.5                         # ns
@@ -258,7 +260,16 @@ def main():
     ap.add_argument('--chunk', type=int, default=1000, help='events read and clustered at a time (memory)')
     ap.add_argument('--time-smear', type=float, default=0.0, help='Gaussian time resolution per hit [ns], e.g. 0.030')
     ap.add_argument('--late-cut', type=float, default=None, help='drop hits later than this dt [ns] before clustering')
+    ap.add_argument('--geometry', default=None,
+                    help='geometry.yaml to use (default: <dir>/geometry.yaml written by 01_root2parquet.py)')
     args = ap.parse_args()
+
+    # geometry (Z0, X0, acceptance) from the sample itself, not hard-coded
+    global T0
+    lt.init_geometry(common.load_geometry(args.dir, args.geometry))
+    T0 = lt.Z0 / lt.C_MM_PER_NS
+    print(f'geometry: Z0={lt.Z0:.1f} mm  X0={lt.X0:.1f} mm  half={lt.HALF_X:.0f}x{lt.HALF_Y:.0f} mm  '
+          f'(from {args.geometry or Path(args.dir) / common.GEOMETRY_FILE})', flush=True)
 
     outdir = Path(args.outdir) / args.tag
     outdir.mkdir(parents=True, exist_ok=True)
