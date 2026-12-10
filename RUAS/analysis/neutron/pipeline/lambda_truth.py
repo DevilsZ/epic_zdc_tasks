@@ -84,7 +84,7 @@ def lambda_daughters(children):
 
 def in_acceptance(d, half=None):
     """All 3 daughters reach the ZDC front face inside the WSi area (not absorbed / converted before)."""
-    ok = np.ones(len(d['E0']), boo  l)
+    ok = np.ones(len(d['E0']), bool)
     hx, hy = (HALF_X, HALF_Y) if half is None else (half, half)   # explicit half= still works
     for k in range(3):
         #ok &= (np.abs(d[f'x{k}'] - X0) < half) & (np.abs(d[f'y{k}']) < half) & (d[f'endz{k}'] > Z0 - 100.0)
