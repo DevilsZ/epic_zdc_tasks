@@ -45,11 +45,12 @@ def main():
     files = sorted(src.rglob('*edm4hep.root')) if src.is_dir() else [src]
     outdir = Path(args.output)
     outdir.mkdir(parents=True, exist_ok=True)
-
+    geo = common.geometry_from_dd4hep() 
     for infile in files:
         outfile = outdir / f'{infile.stem}_skimmed.root'   # xxx.edm4hep.root -> xxx.edm4hep_skimmed.root
         print(f'Skimming: {infile} -> {outfile}')
-        skim_file(infile, outfile, cfg['zdc_front_z'])
+        #skim_file(infile, outfile, cfg['zdc_front_z'])
+        skim_file(infile, outfile, geo['Z0'])
     print('Done.')
 
 

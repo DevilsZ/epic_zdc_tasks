@@ -17,7 +17,7 @@ samples:
   neutron: ["50", "100", "200"]
   lambda:  ["50", "100", "200"]
 
-zdc_front_z: 35500.0   # [mm] z of the ZDC front face (truth extrapolation, time correction)
+#zdc_front_z: 35500.0   # [mm] z of the ZDC front face (truth extrapolation, time correction)
 
 graph:
   # Events per sample used by step 3 (pipeline/03_make_graph.py). -1 = all events.
