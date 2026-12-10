@@ -68,3 +68,54 @@ def load_parquet(directory, kind, particle, energy, required=True):
             raise FileNotFoundError(f'No {kind}_{particle}_{energy}[_seed].parquet in {directory}')
         return None, []
     return ak.concatenate([ak.from_parquet(f) for f in files], axis=0), files
+
+
+# ---------------------------------------------------------------------------
+# Geometry constants: read once from DD4hep at production (01_root2parquet.py, eic-shell),
+# stored as geometry.yaml next to the sample, read back by the analysis steps.
+# ---------------------------------------------------------------------------
+GEOMETRY_FILE = 'geometry.yaml'
+
+
+def geometry_from_dd4hep(compact=None):
+    """ZDC constants from the DD4hep geometry used by ddsim. Lengths in mm, angle in rad."""
+    import math
+    import os
+    import dd4hep                                   # only available inside eic-shell
+    compact = compact or os.path.expandvars('$DETECTOR_PATH/$DETECTOR_CONFIG.xml')
+    if '$' in compact:
+        raise RuntimeError('DETECTOR_PATH / DETECTOR_CONFIG not set: source setup.sh inside eic-shell')
+    det = dd4hep.Detector.getInstance()
+    det.fromXML(compact)
+    c = det.constantAsDouble                        # DD4hep internal units: cm, rad
+    cm = 10.0
+    th = c('ionCrossingAngle')
+    r_face = (c('ZDC_WSi_r_pos') - 0.5 * c('ZDC_WSi_z')) * cm   # WSi front face, distance along ZDC axis
+    return {
+        'Z0': r_face * math.cos(th),                # global z of WSi front face on the ZDC axis
+        'X0': r_face * math.sin(th),                # global x of the same point
+        'crossing_angle': th,
+        'half_x': 0.5 * c('ZDC_WSi_x') * cm,        # WSi half width  (local x)
+        'half_y': 0.5 * c('ZDC_WSi_y') * cm,        # WSi half height (y)
+        'wsi_face_r': r_face,
+        'zdc_r_pos': c('ZDC_r_pos') * cm,           # ZDC reference position (old Shinshu Z0)
+        'compact': compact,
+    }
+
+
+def write_geometry(geo, outdir):
+    path = Path(outdir) / GEOMETRY_FILE
+    with open(path, 'w') as f:
+        yaml.safe_dump({k: (float(v) if isinstance(v, (int, float)) else v) for k, v in geo.items()},
+                       f, sort_keys=False)
+    return path
+
+
+def load_geometry(sample_dir, override=None):
+    """Geometry of a sample: <sample_dir>/geometry.yaml, or an explicit override file. No silent defaults."""
+    path = Path(override) if override else Path(sample_dir) / GEOMETRY_FILE
+    if not path.exists():
+        raise FileNotFoundError(f'{path} not found: rerun 01_root2parquet.py in eic-shell, '
+                                f'or pass --geometry <file.yaml>')
+    with open(path) as f:
+        return yaml.safe_load(f)
