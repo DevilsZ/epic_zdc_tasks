@@ -1,0 +1,21 @@
+# Python / editor
+__pycache__/
+*.pyc
+*.swp
+# generated data (never commit)
+*.root
+*.parquet
+*.pt
+*.log
+outputs/
+sanity_*/
+graph_data/
+teacher_labels/
+skimmed/
+wsi/
+parquet/
+checks/out/
+# DD4hep resource links created when the geometry is loaded
+fieldmaps/
+calibrations/
+gdml/
