@@ -12,10 +12,25 @@ import awkward as ak
 import numpy as np
 import pyarrow.parquet as pq
 
-Z0 = 35500.0               # ZDC front face [mm]
-BEAM_SLOPE = np.tan(-0.025)  # x/z of the ZDC axis (Lambda direction)
-X0 = Z0 * BEAM_SLOPE       # ZDC centre at the front face, about -887.6 mm
-HALF = 270.0               # half size of the WSi face [mm] (hits are within |x - X0|, |y| < ~270)
+#Z0 = 35500.0               # ZDC front face [mm]
+#BEAM_SLOPE = np.tan(-0.025)  # x/z of the ZDC axis (Lambda direction)
+#X0 = Z0 * BEAM_SLOPE       # ZDC centre at the front face, about -887.6 mm
+#HALF = 270.0               # half size of the WSi face [mm] (hits are within |x - X0|, |y| < ~270)
+
+# Geometry: set by init_geometry() from the sample's geometry.yaml (written by 01_root2parquet.py).
+# Unset until then, so a missing geometry fails instead of silently using old numbers.
+Z0 = BEAM_SLOPE = X0 = HALF_X = HALF_Y = None
+
+
+def init_geometry(geo):
+    """geo: dict from common.load_geometry() / common.geometry_from_dd4hep()."""
+    global Z0, BEAM_SLOPE, X0, HALF_X, HALF_Y
+    Z0 = float(geo['Z0'])                         # global z of the WSi front face on the ZDC axis [mm]
+    BEAM_SLOPE = float(np.tan(geo['crossing_angle']))   # x/z of the ZDC axis
+    X0 = Z0 * BEAM_SLOPE                          # x of the ZDC axis at the front face [mm]
+    HALF_X = float(geo['half_x'])                 # WSi half width  [mm] (280)
+    HALF_Y = float(geo['half_y'])                 # WSi half height [mm] (270)
+
 M_N, M_LAMBDA, M_PI0 = 0.93957, 1.115683, 0.134977
 C_MM_PER_NS = 299.792458
 
@@ -67,11 +82,13 @@ def lambda_daughters(children):
     return out
 
 
-def in_acceptance(d, half=HALF):
+def in_acceptance(d, half=None):
     """All 3 daughters reach the ZDC front face inside the WSi area (not absorbed / converted before)."""
-    ok = np.ones(len(d['E0']), bool)
+    ok = np.ones(len(d['E0']), boo  l)
+    hx, hy = (HALF_X, HALF_Y) if half is None else (half, half)   # explicit half= still works
     for k in range(3):
-        ok &= (np.abs(d[f'x{k}'] - X0) < half) & (np.abs(d[f'y{k}']) < half) & (d[f'endz{k}'] > Z0 - 100.0)
+        #ok &= (np.abs(d[f'x{k}'] - X0) < half) & (np.abs(d[f'y{k}']) < half) & (d[f'endz{k}'] > Z0 - 100.0)
+        ok &= (np.abs(d[f'x{k}'] - X0) < hx) & (np.abs(d[f'y{k}']) < hy) & (d[f'endz{k}'] > Z0 - 100.0)
     return ok
 
 
@@ -109,7 +126,8 @@ def read_events(files, columns, nmax=-1, batch_size=1000):
 def truth_lambda(children_files, nmax=-1):
     """Per event (n, 3) arrays for objects 0 = n, 1 = leading gamma, 2 = second gamma."""
     d = lambda_daughters(read_events(children_files, CHILD_COLS, nmax))
-    ok = np.stack([(np.abs(d[f'x{k}'] - X0) < HALF) & (np.abs(d[f'y{k}']) < HALF) & (d[f'endz{k}'] > Z0 - 100)
+    #ok = np.stack([(np.abs(d[f'x{k}'] - X0) < HALF) & (np.abs(d[f'y{k}']) < HALF) & (d[f'endz{k}'] > Z0 - 100)
+    ok = np.stack([(np.abs(d[f'x{k}'] - X0) < HALF_X) & (np.abs(d[f'y{k}']) < HALF_Y) & (d[f'endz{k}'] > Z0 - 100)
                    for k in range(3)], 1)
     g = lambda key: np.stack([d[f'{key}{k}'] for k in range(3)], 1)
     return {'E': g('E'), 'x': g('x'), 'y': g('y'), 'sx': g('sx'), 'sy': g('sy'), 'ok': ok, 'vtx_z': d['vtx_z']}
@@ -131,6 +149,7 @@ def truth_single(parent_files, particle, nmax=-1):
     out = {key: np.zeros((nev, 3)) for key in ('E', 'x', 'y', 'sx', 'sy')}
     out['ok'] = np.zeros((nev, 3), bool)
     out['E'][:, k], out['x'][:, k], out['y'][:, k], out['sx'][:, k], out['sy'][:, k] = np.sqrt(p**2 + mass**2), x, y, sx, sy
-    out['ok'][:, k] = (np.abs(x - X0) < HALF) & (np.abs(y) < HALF) & (v['endpoint.z'] > Z0 - 100)
+    #out['ok'][:, k] = (np.abs(x - X0) < HALF) & (np.abs(y) < HALF) & (v['endpoint.z'] > Z0 - 100)
+    out['ok'][:, k] = (np.abs(x - X0) < HALF_X) & (np.abs(y) < HALF_Y) & (v['endpoint.z'] > Z0 - 100)
     out['vtx_z'] = np.full(nev, np.nan)
     return out
