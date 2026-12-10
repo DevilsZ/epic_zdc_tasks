@@ -9,9 +9,14 @@ Same physics as the original ../root2parquet.py:
   zdc      : WSi + HCal hits with decoded cellIDs (system, layer/silicon, x, y)
 
 Output: <savedir>/{truth,parent,zdc[,children]}_<particle>_<energy>_<seed>.parquet
+        <savedir>/geometry.yaml   ZDC constants (Z0 = WSi front face, X0, crossing angle, half sizes)
+                                  read from the DD4hep geometry ($DETECTOR_PATH/$DETECTOR_CONFIG);
+                                  used by the later steps instead of hard-coded numbers.
+                                  One geometry per savedir: a different existing geometry.yaml is an error.
 
   python pipeline/01_root2parquet.py --dir wsi/ --particle neutron --energy 50_200
   python pipeline/01_root2parquet.py --dir skimmed/ --particle gamma --energy 25_100
+  python pipeline/01_root2parquet.py ... --geometry geometry.yaml   # outside eic-shell (no dd4hep)
 
 Changes from the original (results are otherwise identical):
   - the tree layout (raw 'events' or skimmed 'truth'/'zdc') is detected automatically
@@ -92,6 +97,8 @@ def main():
     ap.add_argument('--savedir', default=str(cfg['paths']['parquet_dir']))
     ap.add_argument('--pattern', default='{particle}_*_{energy}GeV_seed_*.edm4hep*.root',
                     help='glob for input files (default: %(default)s)')
+    ap.add_argument('--geometry', default=None,
+                    help='geometry.yaml to use instead of reading DD4hep (e.g. outside eic-shell)')
     args = ap.parse_args()
 
     savedir = Path(args.savedir)
@@ -102,12 +109,25 @@ def main():
     if not files:
         raise SystemExit('No input files found; check --dir / --pattern')
 
+    # ZDC geometry: from DD4hep (same geometry as ddsim) or an explicit file; stored with the sample
+    geo = common.load_geometry(None, args.geometry) if args.geometry else common.geometry_from_dd4hep()
+    existing = savedir / common.GEOMETRY_FILE
+    if existing.exists():
+        old = common.load_geometry(savedir)
+        diff = [k for k in ('Z0', 'X0', 'crossing_angle', 'half_x', 'half_y')
+                if abs(float(old[k]) - float(geo[k])) > 1e-6]
+        if diff:
+            raise SystemExit(f'{existing} has a different geometry ({diff}); use a new --savedir per geometry')
+    common.write_geometry(geo, savedir)
+    print(f'geometry: Z0={geo["Z0"]:.1f} mm  X0={geo["X0"]:.1f} mm  angle={geo["crossing_angle"]} rad  '
+          f'half={geo["half_x"]:.0f}x{geo["half_y"]:.0f} mm -> {existing}')
+
     for path in files:
         seed = common.seed_of(path)
         tag = f'{args.particle}_{args.energy}' + (f'_{seed}' if seed >= 0 else '')
         truth, zdc = read_file(path)
         n_in = len(zdc)
-        truth, parent, children, zdc = convert(truth, zdc, args.particle, cfg['zdc_front_z'])
+        truth, parent, children, zdc = convert(truth, zdc, args.particle, geo['Z0'])
 
         ak.to_parquet(truth, savedir / f'truth_{tag}.parquet')
         ak.to_parquet(zdc, savedir / f'zdc_{tag}.parquet')
